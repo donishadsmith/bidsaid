@@ -76,6 +76,7 @@ line-length = 88
 python-source = "python"
 module-name = "bidsaid._rust"
 features = ["pyo3/extension-module"]
+exclude = ["assets/**/*"]
 
 [project.urls]
 Homepage = "https://bidsaid.readthedocs.io"

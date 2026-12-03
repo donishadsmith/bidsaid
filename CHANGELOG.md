@@ -1,8 +1,10 @@
 # Changelog
 
 Documentation of changes for each version of ``BIDS-Aid``.
-## [0.37.4] - 2026-12-03
+## [0.37.5] - 2026-12-03
 - Add ``transforms`` module and ``transform_coordinates`` to change coords from one space to another
+
+## [0.37.4] - 2026-12-03 [IGNORED]
 
 ## [0.37.3] - 2026-11-25
 - Build for Linux ARM
