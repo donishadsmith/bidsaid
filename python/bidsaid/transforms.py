@@ -12,15 +12,17 @@ from .io import load_nifti
 
 Space = Literal["MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"]
 
+
 @lru_cache(maxsize=1)
-def _load_shift_map(resource) -> tuple[Nifti1Image, NDArray]: 
+def _load_shift_map(resource) -> tuple[Nifti1Image, NDArray]:
     with as_file(resource) as path:
         nifti_img = load_nifti(path)
-        data = nifti_img.get_fdata(dtype=np.float32)  
+        data = nifti_img.get_fdata(dtype=np.float32)
 
     data.flags.writeable = False
 
     return data, np.linalg.inv(nifti_img.affine)
+
 
 def transform_coordinates(
     coordinates: ArrayLike,
@@ -69,18 +71,28 @@ def transform_coordinates(
     """
     match (source, target):
         case ("MNIPediatricAsym", "MNI152NLin2009cAsym"):
-            data, inverse_affine = _load_shift_map(files("bidsaid") / "data" / "tpl-MNIPediatricAsym_cohort-1_res-2_to-MNI152NLin2009cAsym_desc-shift.nii.gz")
+            data, inverse_affine = _load_shift_map(
+                files("bidsaid")
+                / "data"
+                / "tpl-MNIPediatricAsym_cohort-1_res-2_to-MNI152NLin2009cAsym_desc-shift.nii.gz"
+            )
         case _:
-            raise NotImplementedError(f"The following combination is not supported: source={source}, target={target}")
+            raise NotImplementedError(
+                f"The following combination is not supported: source={source}, target={target}"
+            )
 
     coordinates = np.asarray(coordinates, dtype=float)
-    assert coordinates.shape[-1] == 3, "`coordinates` must have shape (3,) or (n_coordinates, 3)."
+    assert (
+        coordinates.shape[-1] == 3
+    ), "`coordinates` must have shape (3,) or (n_coordinates, 3)."
     points = np.atleast_2d(coordinates)
 
     voxel_indices = apply_affine(inverse_affine, points).T
     shifts = np.stack(
         [
-            map_coordinates(data[..., axis], voxel_indices, order=1, mode="constant", cval=0.0)
+            map_coordinates(
+                data[..., axis], voxel_indices, order=1, mode="constant", cval=0.0
+            )
             for axis in range(3)
         ],
         axis=-1,
