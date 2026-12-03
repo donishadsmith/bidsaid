@@ -269,6 +269,19 @@ Module for projecting volumetric data onto cortical surfaces. ``fetch_fsaverage_
    get_cortex_masks
    project_to_surface
 
+:mod:`bidsaid.transforms`
+----------------------------
+Module for transforming coordinates between template spaces.
+
+.. currentmodule:: bidsaid.transforms
+
+.. autosummary::
+   :template: function.rst
+   :nosignatures:
+   :toctree: generated/
+
+   transform_coordinates
+
 :mod:`bidsaid.visual`
 ------------------------
 Module for rendering surface data as images. Requires ``pip install bidsaid[visual]``.

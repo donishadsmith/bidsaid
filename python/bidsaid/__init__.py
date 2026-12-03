@@ -35,6 +35,8 @@ simulate -- Simulate a basic NIfTI image or BIDS dataset for testing purposes
 
 surface -- Project volumetric data onto cortical surfaces and fetch fsaverage surfaces
 
+transforms -- Transforms one space to another
+
 visual -- Render surface data as images for movies (requires ``pip install bidsaid[visual]``)
 """
 
