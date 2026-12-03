@@ -1,6 +1,9 @@
 # Changelog
 
 Documentation of changes for each version of ``BIDS-Aid``.
+## [0.37.6] - 2026-12-03
+- Change space name
+
 ## [0.37.5] - 2026-12-03
 - Add ``transforms`` module and ``transform_coordinates`` to change coords from one space to another
 

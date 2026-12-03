@@ -42,10 +42,10 @@ def transform_coordinates(
         A single coordinate with shape (3,) or multiple coordinates with shape (n_coordinates, 3). Coordinates must be
         in real-world space (mm) with RAS orientation.
 
-    source : :obj:`Literal["MNIPediatricAsym", "MNI152NLin2009cAsym"]`
+    source : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"]`
         The template space that ``coordinates`` are currently in.
 
-    target : :obj:`Literal["MNIPediatricAsym", "MNI152NLin2009cAsym"]`
+    target : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"]`
         The template space to transform ``coordinates`` to.
 
     Returns
@@ -55,7 +55,7 @@ def transform_coordinates(
 
     Note
     ----
-    Currently, only transforming from "MNIPediatricAsym" (cohort 1, 4.5-18.5 years) to "MNI152NLin2009cAsym" is
+    Currently, only transforming from "MNIPediatricAsym:cohort-1" (cohort 1, 4.5-18.5 years) to "MNI152NLin2009cAsym" is
     supported. The shift map has a 2mm resolution and a median shift of approximately 1.7mm within the brain.
     Coordinates outside of the pediatric template's brain are returned unchanged.
 
@@ -64,13 +64,13 @@ def transform_coordinates(
     >>> from bidsaid.transforms import transform_coordinates
     >>> coordinates = [[-38, 22, -10], [25, 35, 37]]
     >>> transformed_coordinates = transform_coordinates(
-    ...     coordinates, source="MNIPediatricAsym", target="MNI152NLin2009cAsym"
+    ...     coordinates, source="MNIPediatricAsym:cohort-1", target="MNI152NLin2009cAsym"
     ... )
     >>> transformed_coordinates.shape
     (2, 3)
     """
     match (source, target):
-        case ("MNIPediatricAsym", "MNI152NLin2009cAsym"):
+        case ("MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"):
             data, inverse_affine = _load_shift_map(
                 files("bidsaid")
                 / "data"
