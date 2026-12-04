@@ -3,18 +3,32 @@ from importlib.resources import files, as_file
 from typing import Literal
 
 import numpy as np
-from nibabel import Nifti1Image
 from nibabel.affines import apply_affine
 from numpy.typing import NDArray, ArrayLike
 from scipy.ndimage import map_coordinates
 
 from .io import load_nifti
 
-Space = Literal["MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"]
+Space = Literal[
+    "MNIPediatricAsym:cohort-1",
+    "MNIPediatricAsym:cohort-2",
+    "MNIPediatricAsym:cohort-3",
+    "MNIPediatricAsym:cohort-4",
+    "MNIPediatricAsym:cohort-5",
+    "MNIPediatricAsym:cohort-6",
+    "MNI152NLin2009cAsym",
+]
 
+_SHIFT_MAPS = {
+    (f"MNIPediatricAsym:cohort-{cohort_id}", "MNI152NLin2009cAsym"): (
+        f"tpl-MNIPediatricAsym_cohort-{cohort_id}_res-2_to-MNI152NLin2009cAsym_desc-shift.nii.gz"
+    )
+    for cohort_id in range(1, 7)
+}
 
-@lru_cache(maxsize=1)
-def _load_shift_map(resource) -> tuple[Nifti1Image, NDArray]:
+# eventually find a decent storage location since OSF no longer accepts uploads
+@lru_cache(maxsize=6)
+def _load_shift_map(resource) -> tuple[NDArray[np.float32], NDArray[np.floating]]:
     with as_file(resource) as path:
         nifti_img = load_nifti(path)
         data = nifti_img.get_fdata(dtype=np.float32)
@@ -42,10 +56,10 @@ def transform_coordinates(
         A single coordinate with shape (3,) or multiple coordinates with shape (n_coordinates, 3). Coordinates must be
         in real-world space (mm) with RAS orientation.
 
-    source : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"]`
+    source : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNIPediatricAsym:cohort-2", "MNIPediatricAsym:cohort-3", "MNIPediatricAsym:cohort-4", "MNIPediatricAsym:cohort-5", "MNIPediatricAsym:cohort-6", "MNI152NLin2009cAsym"]`
         The template space that ``coordinates`` are currently in.
 
-    target : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"]`
+    target : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNIPediatricAsym:cohort-2", "MNIPediatricAsym:cohort-3", "MNIPediatricAsym:cohort-4", "MNIPediatricAsym:cohort-5", "MNIPediatricAsym:cohort-6", "MNI152NLin2009cAsym"]`
         The template space to transform ``coordinates`` to.
 
     Returns
@@ -55,9 +69,10 @@ def transform_coordinates(
 
     Note
     ----
-    Currently, only transforming from "MNIPediatricAsym:cohort-1" (cohort 1, 4.5-18.5 years) to "MNI152NLin2009cAsym" is
-    supported. The shift map has a 2mm resolution and a median shift of approximately 1.7mm within the brain.
-    Coordinates outside of the pediatric template's brain are returned unchanged.
+    Currently, only transforming from an "MNIPediatricAsym" cohort to "MNI152NLin2009cAsym" is supported. The cohorts
+    are: cohort-1 (4.5-18.5 years), cohort-2 (4.5-8.5 years), cohort-3 (7-11 years), cohort-4 (7.5-13.5 years),
+    cohort-5 (10-14 years), and cohort-6 (13-18.5 years). Each shift map has a 2mm resolution. Coordinates outside
+    of the pediatric template's brain are returned unchanged.
 
     Example
     -------
@@ -69,17 +84,14 @@ def transform_coordinates(
     >>> transformed_coordinates.shape
     (2, 3)
     """
-    match (source, target):
-        case ("MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym"):
-            data, inverse_affine = _load_shift_map(
-                files("bidsaid")
-                / "data"
-                / "tpl-MNIPediatricAsym_cohort-1_res-2_to-MNI152NLin2009cAsym_desc-shift.nii.gz"
-            )
-        case _:
-            raise NotImplementedError(
-                f"The following combination is not supported: source={source}, target={target}"
-            )
+    if (source, target) not in _SHIFT_MAPS:
+        raise NotImplementedError(
+            f"The following combination is not supported: source={source}, target={target}"
+        )
+
+    data, inverse_affine = _load_shift_map(
+        files("bidsaid") / "data" / _SHIFT_MAPS[(source, target)]
+    )
 
     coordinates = np.asarray(coordinates, dtype=float)
     assert (
