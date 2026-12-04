@@ -26,6 +26,7 @@ _SHIFT_MAPS = {
     for cohort_id in range(1, 7)
 }
 
+
 # eventually find a decent storage location since OSF no longer accepts uploads
 @lru_cache(maxsize=6)
 def _load_shift_map(resource) -> tuple[NDArray[np.float32], NDArray[np.floating]]:

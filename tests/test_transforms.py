@@ -7,7 +7,9 @@ def test_transform_coordinates():
 
     for cohort_id in range(1, 7):
         transformed_coordinates = transform_coordinates(
-            coordinates, source=f"MNIPediatricAsym:cohort-{cohort_id}", target="MNI152NLin2009cAsym"
+            coordinates,
+            source=f"MNIPediatricAsym:cohort-{cohort_id}",
+            target="MNI152NLin2009cAsym",
         )
 
         assert transformed_coordinates.shape == (2, 3)

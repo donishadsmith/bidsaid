@@ -1,6 +1,9 @@
 # Changelog
 
 Documentation of changes for each version of ``BIDS-Aid``.
+## [0.37.7] - 2026-12-04
+- Expand supported atlases for mni pediatric
+
 ## [0.37.6] - 2026-12-03
 - Change space name
 
