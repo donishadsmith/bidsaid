@@ -243,7 +243,7 @@ surface_runs = [
         n_interpolated_frames=47,
         fwhm=6,
         temporal_sigma=1,
-        interpolation_method="cubic",
+        surface_interpolation_method="nearest_most_frequent",
     )
     for denoised_file in denoised_files
 ]
@@ -254,6 +254,7 @@ with (
     SurfaceRenderer(
         *surfaces["inflated"],
         sulcal_depths=surfaces["sulc"],
+        views={"lh": ["lateral", "medial"], "rh": ["lateral", "medial"]},
         color_range=(-vmax, vmax),
         threshold=(0.2, 0.4),  # can use single value for hard threshold
         top_spacing=80,

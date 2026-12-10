@@ -175,7 +175,7 @@ def project_to_surface(
     max_volumes : :obj:`int` or :obj:`None`, default=None
         Only project the first N volumes of a 4D image
 
-    interpolation_method : :obj:`Literal["linear", "nearest"]`, default="linear"
+    interpolation_method : :obj:`Literal["linear", "nearest_most_frequent"]`, default="linear"
         Interpolation used when sampling the image.
 
     radius : :obj:`float`, default=3.0

@@ -171,7 +171,7 @@ def create_surface_run(
     upsample_interpolation_method: Literal["cubic", "pchip"] = "pchip",
     fwhm: float | int | None = None,
     temporal_sigma: float | int | None = None,
-    surface_interpolation_method: Literal["linear", "nearest"] = "linear",
+    surface_interpolation_method: Literal["linear", "nearest_most_frequent"] = "linear",
     max_volumes: int | None = None,
     color_range: tuple[float, float] | None = None,
     dtype: type = np.float32,
@@ -221,7 +221,7 @@ def create_surface_run(
         Sigma value passed to `Scipy's ``gaussian_filter1d`` function for temporal smoothing
         <https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter1d.html>_`
 
-    surface_interpolation_method : :obj:`Literal["linear", "nearest"]`, default="linear"
+    surface_interpolation_method : :obj:`Literal["linear", "nearest_most_frequent"]`, default="linear"
         Interpolation used when sampling the image.
 
     max_volumes : :obj:`int` or :obj:`None`, default=None
