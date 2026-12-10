@@ -2,7 +2,7 @@
 
 Documentation of changes for each version of ``BIDS-Aid``.
 ## [0.37.8] - 2026-12-10
-- Pin minimum nilearn version to 0.12.0
+- Pin minimum nilearn version to 0.12.0 and minimum nibabel version to 5.2.0
 
 ## [0.37.7] - 2026-12-04
 - Expand supported atlases for mni pediatric
