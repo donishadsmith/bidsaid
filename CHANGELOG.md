@@ -1,6 +1,10 @@
 # Changelog
 
 Documentation of changes for each version of ``BIDS-Aid``.
+## [0.37.9] - 2026-12-19
+- Add ``mni_to_talairach`` and ``talairach_to_mni`` to transform coordinates using the Lancaster or Brett method
+- Add support for transforming ``MNI152NLin2009cAsym`` coordinates to all six ``MNIPediatricAsym`` cohorts
+
 ## [0.37.8] - 2026-12-10
 - Pin minimum nilearn version to 0.12.0 and minimum nibabel version to 5.2.0 and minimum pandas to 2.2.0
 

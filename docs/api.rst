@@ -271,7 +271,7 @@ Module for projecting volumetric data onto cortical surfaces. ``fetch_fsaverage_
 
 :mod:`bidsaid.transforms`
 ----------------------------
-Module for transforming coordinates between template spaces.
+Module for transforming coordinates between adult and pediatric MNI templates and converting between MNI and Talairach space.
 
 .. currentmodule:: bidsaid.transforms
 
@@ -281,6 +281,8 @@ Module for transforming coordinates between template spaces.
    :toctree: generated/
 
    transform_coordinates
+   mni_to_talairach
+   talairach_to_mni
 
 :mod:`bidsaid.visual`
 ------------------------
