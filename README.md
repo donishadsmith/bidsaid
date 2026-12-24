@@ -186,6 +186,22 @@ consecutive_censor_mean, consecutive_censor_std = compute_consecutive_censor_sta
 )
 ```
 
+### Changing Coordinate Space
+```python
+from bidsaid.transforms import transform_coordinates, talairach_to_mni
+
+# Coordinates in RAS millimeters
+pediatric_coordinates = [[-38, 22, -10], [25, 35, 37]]
+transformed_coordinates = transform_coordinates(
+    pediatric_coordinates,
+    source="MNIPediatricAsym:cohort-1",
+    target="MNI152NLin2009cAsym",
+)
+
+talairach_coordinate = [-36, 20, -4]
+estimated_mni_coordinate = talairach_to_mni(talairach_coordinate, method="Lancaster")
+```
+
 ### Surface Movies
 ```python
 import tempfile
