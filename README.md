@@ -200,7 +200,7 @@ transformed_coordinates = transform_coordinates(
     source="MNIPediatricAsym:cohort-1",
     target="MNI152NLin2009cAsym",
     orientation="RAS",
-    affine=None
+    affine=None,
 )
 
 talairach_coordinate = [36, -20, -4]
