@@ -1,10 +1,67 @@
 import numpy as np, pytest
 
 from bidsaid.transforms import (
+    convert_to_ras,
     mni_to_talairach,
     talairach_to_mni,
     transform_coordinates,
 )
+
+
+@pytest.mark.parametrize(
+    "orientation, expected",
+    [
+        ("RAS", [1, 2, 3]),
+        ("RAI", [1, 2, -3]),
+        ("RPS", [1, -2, 3]),
+        ("RPI", [1, -2, -3]),
+        ("LAS", [-1, 2, 3]),
+        ("LAI", [-1, 2, -3]),
+        ("LPS", [-1, -2, 3]),
+        ("LPI", [-1, -2, -3]),
+    ],
+)
+def test_convert_to_ras(orientation, expected):
+    converted = convert_to_ras([1, 2, 3], orientation)
+
+    np.testing.assert_array_equal(converted, expected)
+    assert converted.dtype == np.float64
+
+
+@pytest.mark.parametrize(
+    "transform, args",
+    [
+        (transform_coordinates, ("MNIPediatricAsym:cohort-1", "MNI152NLin2009cAsym")),
+        (transform_coordinates, ("MNI152NLin2009cAsym", "MNIPediatricAsym:cohort-1")),
+        (mni_to_talairach, ("Lancaster",)),
+        (mni_to_talairach, ("Brett",)),
+        (talairach_to_mni, ("Lancaster",)),
+        (talairach_to_mni, ("Brett",)),
+    ],
+)
+def test_transform_input_coordinates(transform, args):
+    ras = [[-38, 22, -10], [-42, 28, 12]]
+    lpi = [[38, -22, 10], [42, -28, -12]]
+    voxels = [[1, 2, 3], [3, 4, 8.5]]
+    affine = [
+        [0, -2, 0, -34],
+        [3, 0, 0, 19],
+        [0, 0, 4, -22],
+        [0, 0, 0, 1],
+    ]
+    expected = transform(ras, *args)
+
+    np.testing.assert_allclose(transform(lpi, *args, input_orientation="LPI"), expected)
+    np.testing.assert_allclose(transform(voxels, *args, affine=affine), expected)
+    np.testing.assert_allclose(transform(voxels[0], *args, affine=affine), expected[0])
+
+
+def test_convert_to_ras_invalid_inputs():
+    with pytest.raises(ValueError, match="Unsupported orientation"):
+        convert_to_ras([1, 2, 3], "ASR")
+
+    with pytest.raises(ValueError, match="orientation"):
+        convert_to_ras([1, 2, 3], "LPS", affine=np.eye(4))
 
 
 def test_transform_coordinates():

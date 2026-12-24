@@ -1,6 +1,10 @@
 # Changelog
 
 Documentation of changes for each version of ``BIDS-Aid``.
+## [0.37.10] - 2026-12-24
+- Add ``convert_to_ras`` to convert world coordinates or voxel indices to RAS+ millimeters
+- Add ``affine`` and ``input_orientation`` parameters to ``transform_coordinates``, ``mni_to_talairach``, and ``talairach_to_mni``
+
 ## [0.37.9] - 2026-12-19
 - Add ``mni_to_talairach`` and ``talairach_to_mni`` to transform coordinates using the Lancaster or Brett method
 - Add support for transforming ``MNI152NLin2009cAsym`` coordinates to all six ``MNIPediatricAsym`` cohorts

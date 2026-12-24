@@ -272,6 +272,8 @@ Module for projecting volumetric data onto cortical surfaces. ``fetch_fsaverage_
 :mod:`bidsaid.transforms`
 ----------------------------
 Module for transforming coordinates between adult and pediatric MNI templates and converting between MNI and Talairach space.
+All functions return RAS+ millimeters. Use ``input_orientation`` for world coordinates in another orientation or
+``affine`` for voxel indices when transforming between spaces.
 
 .. currentmodule:: bidsaid.transforms
 
@@ -280,6 +282,7 @@ Module for transforming coordinates between adult and pediatric MNI templates an
    :nosignatures:
    :toctree: generated/
 
+   convert_to_ras
    transform_coordinates
    mni_to_talairach
    talairach_to_mni

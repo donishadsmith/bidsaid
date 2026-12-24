@@ -1,6 +1,6 @@
 from functools import lru_cache
 from importlib.resources import files, as_file
-from typing import Literal
+from typing import Literal, get_args
 
 import numpy as np
 from nibabel.affines import apply_affine
@@ -20,6 +20,7 @@ Space = Literal[
 ]
 
 Method = Literal["Lancaster", "Brett"]
+Orientation = Literal["RAS", "RAI", "RPS", "RPI", "LAS", "LAI", "LPS", "LPI"]
 
 _SHIFT_MAPS = {
     (f"MNIPediatricAsym:cohort-{cohort_id}", "MNI152NLin2009cAsym"): (
@@ -92,23 +93,87 @@ def _load_shift_map(
     return data, np.linalg.inv(nifti_img.affine)
 
 
-def transform_coordinates(
+def convert_to_ras(
     coordinates: ArrayLike,
-    source: Space,
-    target: Space,
+    orientation: Orientation = "RAS",
+    affine: ArrayLike | None = None,
 ) -> NDArray[np.float64]:
     """
-    Transform Coordinates Between Template Spaces.
+    Convert Coordinates to RAS+ Millimeters.
 
-    Transforms real-world (mm) coordinates in the ``source`` space to the ``target`` space using a shift map derived from
-    an ANTs SyN registration between the T1w templates of the two spaces. Each coordinate is converted to the voxel space
-    of the shift map, and the shift stored at that location is added to the original coordinate.
+    Converts world coordinates or voxel indices to RAS+ millimeters in the same space.
+    In RAS+ (X increases to the right, Y increases anteriorly, and Z increases superiorly).
 
     Parameters
     ----------
     coordinates : :obj:`ArrayLike`
-        A single coordinate with shape (3,) or multiple coordinates with shape (n_coordinates, 3). Coordinates must be
-        in real-world space (mm) with RAS orientation.
+        A single coordinate with shape (3,) or multiple coordinates with shape
+        (n_coordinates, 3).
+
+    orientation : :obj:`Literal["RAS", "RAI", "RPS", "RPI", "LAS", "LAI", "LPS", "LPI"]`, default="RAS"
+        The positive directions of the X, Y, and Z axes of the world coordinates (mm).
+        For instance, use "LPS" if X increases to the left, Y increases posteriorly,
+        and Z increases superiorly.
+
+    affine : :obj:`ArrayLike` or :obj:`None`, default=None
+        The (4, 4) affine that maps zero-based voxel indices to RAS+ millimeters.
+        If provided, ``coordinates`` are voxel indices and ``orientation`` must be "RAS".
+
+    Returns
+    -------
+    NDArray[np.float64]
+        The coordinates in RAS+ millimeters. Has the same shape as ``coordinates``.
+
+    Example
+    -------
+    >>> from bidsaid.transforms import convert_to_ras
+    >>> convert_to_ras([38, -22, -10], orientation="LPS")
+    array([-38.,  22., -10.])
+    >>> affine = [[-2, 0, 0, 90], [0, 2, 0, -126], [0, 0, 2, -72], [0, 0, 0, 1]]
+    >>> convert_to_ras([64, 74, 31], affine=affine)
+    array([-38.,  22., -10.])
+    """
+    coordinates = _validate_coordinates(coordinates)
+
+    if orientation not in get_args(Orientation):
+        raise ValueError(f"Unsupported orientation: {orientation}")
+
+    if affine is not None:
+        if orientation != "RAS":
+            raise ValueError(
+                "The orientation must be 'RAS' when an affine is provided."
+            )
+
+        if (affine := np.asarray(affine, dtype=np.float64)).shape != (4, 4):
+            raise ValueError("The affine must be a (4, 4) matrix.")
+
+        return apply_affine(affine, coordinates)
+
+    if orientation == "RAS":
+        return coordinates
+
+    return coordinates * [1 if axis in "RAS" else -1 for axis in orientation]
+
+
+def transform_coordinates(
+    coordinates: ArrayLike,
+    source: Space,
+    target: Space,
+    affine: ArrayLike | None = None,
+    input_orientation: Orientation = "RAS",
+) -> NDArray[np.float64]:
+    """
+    Transform Coordinates Between Template Spaces.
+
+    Transforms coordinates in the ``source`` space to the ``target`` space using a shift map derived from
+    an ANTs SyN registration between the T1w templates of the two spaces. Each coordinate is converted to
+    RAS+ millimeters before sampling the shift map.
+
+    Parameters
+    ----------
+    coordinates : :obj:`ArrayLike`
+        A single coordinate with shape (3,) or multiple coordinates with shape (n_coordinates, 3).
+        Coordinates are in millimeters unless ``affine`` is provided.
 
     source : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNIPediatricAsym:cohort-2", "MNIPediatricAsym:cohort-3", "MNIPediatricAsym:cohort-4", "MNIPediatricAsym:cohort-5", "MNIPediatricAsym:cohort-6", "MNI152NLin2009cAsym"]`
         The template space that ``coordinates`` are currently in.
@@ -116,10 +181,17 @@ def transform_coordinates(
     target : :obj:`Literal["MNIPediatricAsym:cohort-1", "MNIPediatricAsym:cohort-2", "MNIPediatricAsym:cohort-3", "MNIPediatricAsym:cohort-4", "MNIPediatricAsym:cohort-5", "MNIPediatricAsym:cohort-6", "MNI152NLin2009cAsym"]`
         The template space to transform ``coordinates`` to.
 
+    affine : :obj:`ArrayLike` or :obj:`None`, default=None
+        The (4, 4) affine that maps zero-based voxel indices to RAS+ millimeters in the ``source`` space.
+        If provided, ``coordinates`` are voxel indices and ``input_orientation`` must be "RAS".
+
+    input_orientation : :obj:`Literal["RAS", "RAI", "RPS", "RPI", "LAS", "LAI", "LPS", "LPI"]`, default="RAS"
+        The positive directions of the X, Y, and Z axes of the input world coordinates. See :func:`convert_to_ras`.
+
     Returns
     -------
     NDArray[np.float64]
-        The coordinates in the ``target`` space (mm). Has the same shape as ``coordinates``.
+        The coordinates in the ``target`` space in RAS+ millimeters. Has the same shape as ``coordinates``.
 
     Note
     ----
@@ -127,9 +199,9 @@ def transform_coordinates(
     transformations between pediatric cohorts are not supported. The cohorts are cohort-1 (4.5-18.5 years), cohort-2 (4.5-8.5 years),
     cohort-3 (7-11 years), cohort-4 (7.5-13.5 years), cohort-5 (10-14 years), and cohort-6 (13-18.5 years).
 
-    Each shift map is sampled on the 2 mm grid of the source template. Shifts in RAS millimeters are interpolated linearly and added to
-    the source coordinates. The maps extend two voxels beyond the brain mask to support interpolation near its edges. Coordinates outside the image grid are returned unchanged. Check brain coverage
-    separately when using coordinates near a template boundary.
+    Each shift map is sampled on the 2 mm grid of the source template. Shifts in RAS+ millimeters are interpolated linearly
+    and added to the source coordinates. The maps extend two voxels beyond the brain mask to support interpolation near
+    its edges. Coordinates outside the image grid are returned in RAS+ millimeters with no shift applied.
 
     Example
     -------
@@ -146,7 +218,7 @@ def transform_coordinates(
             f"The following combination is not supported: source={source}, target={target}"
         )
 
-    coordinates = _validate_coordinates(coordinates)
+    coordinates = convert_to_ras(coordinates, input_orientation, affine=affine)
     data, inverse_affine = _load_shift_map(_SHIFT_MAPS[(source, target)])
     points = np.atleast_2d(coordinates)
 
@@ -165,7 +237,10 @@ def transform_coordinates(
 
 
 def mni_to_talairach(
-    coordinates: ArrayLike, method: Method = "Lancaster"
+    coordinates: ArrayLike,
+    method: Method = "Lancaster",
+    affine: ArrayLike | None = None,
+    input_orientation: Orientation = "RAS",
 ) -> NDArray[np.float64]:
     """
     Transform MNI Coordinates to Talairach Space.
@@ -176,16 +251,24 @@ def mni_to_talairach(
     ----------
     coordinates : :obj:`ArrayLike`
         A single MNI coordinate with shape (3,) or multiple coordinates with shape
-        (n_coordinates, 3) in RAS millimeters.
+        (n_coordinates, 3). Coordinates are in millimeters unless ``affine`` is provided.
 
     method : :obj:`Literal["Lancaster", "Brett"]`, default="Lancaster"
         "Lancaster" applies the pooled ``icbm_other2tal`` affine. "Brett" scales the
         coordinates above and below the anterior commissure before rotating them.
 
+    affine : :obj:`ArrayLike` or :obj:`None`, default=None
+        The (4, 4) affine that maps zero-based voxel indices to MNI RAS+ millimeters.
+        If provided, ``coordinates`` are voxel indices and ``input_orientation`` must be "RAS".
+
+    input_orientation : :obj:`Literal["RAS", "RAI", "RPS", "RPI", "LAS", "LAI", "LPS", "LPI"]`, default="RAS"
+        The positive directions of the X, Y, and Z axes of the input world coordinates.
+        See :func:`convert_to_ras`.
+
     Returns
     -------
     NDArray[np.float64]
-        The estimated Talairach coordinates in RAS millimeters. Has the same shape as
+        The estimated Talairach coordinates in RAS+ millimeters. Has the same shape as
         ``coordinates``.
 
     Note
@@ -199,8 +282,10 @@ def mni_to_talairach(
     >>> from bidsaid.transforms import mni_to_talairach
     >>> mni_to_talairach([-38, 22, -10]).round(2)
     array([-36.46,  20.25,  -4.06])
+    >>> mni_to_talairach([38, -22, -10], input_orientation="LPS").round(2)
+    array([-36.46,  20.25,  -4.06])
     """
-    coordinates = _validate_coordinates(coordinates)
+    coordinates = convert_to_ras(coordinates, input_orientation, affine=affine)
 
     if method == "Lancaster":
         return apply_affine(_ICBM_OTHER, coordinates)
@@ -214,7 +299,10 @@ def mni_to_talairach(
 
 
 def talairach_to_mni(
-    coordinates: ArrayLike, method: Method = "Lancaster"
+    coordinates: ArrayLike,
+    method: Method = "Lancaster",
+    affine: ArrayLike | None = None,
+    input_orientation: Orientation = "RAS",
 ) -> NDArray[np.float64]:
     """
     Transform Talairach Coordinates to MNI Space.
@@ -225,18 +313,25 @@ def talairach_to_mni(
     ----------
     coordinates : :obj:`ArrayLike`
         A single Talairach coordinate with shape (3,) or multiple coordinates with shape
-        (n_coordinates, 3) in RAS millimeters.
+        (n_coordinates, 3). Coordinates are in millimeters unless ``affine`` is provided.
 
     method : :obj:`Literal["Lancaster", "Brett"]`, default="Lancaster"
         "Lancaster" applies the inverse of the pooled ``icbm_other2tal`` affine. "Brett"
         reverses the rotation before determining the scale above or below the anterior
         commissure.
 
+    affine : :obj:`ArrayLike` or :obj:`None`, default=None
+        The (4, 4) affine that maps zero-based voxel indices to Talairach RAS+ millimeters.
+        If provided, ``coordinates`` are voxel indices and ``input_orientation`` must be "RAS".
+
+    input_orientation : :obj:`Literal["RAS", "RAI", "RPS", "RPI", "LAS", "LAI", "LPS", "LPI"]`, default="RAS"
+        The positive directions of the X, Y, and Z axes of the input world coordinates.
+        See :func:`convert_to_ras`.
+
     Returns
     -------
     NDArray[np.float64]
-        The estimated MNI coordinates in RAS millimeters. Has the same shape as
-        ``coordinates``.
+        The estimated MNI coordinates in RAS+ millimeters. Has the same shape as ``coordinates``.
 
     Note
     ----
@@ -249,7 +344,7 @@ def talairach_to_mni(
     >>> talairach_to_mni([[-38, 22, -10], [25, 35, 37]]).shape
     (2, 3)
     """
-    coordinates = _validate_coordinates(coordinates)
+    coordinates = convert_to_ras(coordinates, input_orientation, affine=affine)
 
     if method == "Lancaster":
         return apply_affine(_TALAIRACH_TO_MNI, coordinates)
@@ -262,4 +357,9 @@ def talairach_to_mni(
     raise ValueError("Method must be 'Lancaster' or 'Brett'.")
 
 
-__all__ = ["transform_coordinates", "mni_to_talairach", "talairach_to_mni"]
+__all__ = [
+    "convert_to_ras",
+    "transform_coordinates",
+    "mni_to_talairach",
+    "talairach_to_mni",
+]

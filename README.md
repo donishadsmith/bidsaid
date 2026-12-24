@@ -187,19 +187,26 @@ consecutive_censor_mean, consecutive_censor_std = compute_consecutive_censor_sta
 ```
 
 ### Changing Coordinate Space
+Coordinates are in RAS+ millimeters by default. Use `input_orientation` to specify the positive directions
+of the X, Y, and Z axes for world coordinates, or pass the source image's `affine` for voxel indices.
+All transforms return RAS+ millimeters. For AFNI's `whereami`, use `-lpi` and specify the target space with `-space`.
+
 ```python
 from bidsaid.transforms import transform_coordinates, talairach_to_mni
 
-# Coordinates in RAS millimeters
 pediatric_coordinates = [[-38, 22, -10], [25, 35, 37]]
 transformed_coordinates = transform_coordinates(
     pediatric_coordinates,
     source="MNIPediatricAsym:cohort-1",
     target="MNI152NLin2009cAsym",
+    orientation="RAS",
+    affine=None
 )
 
-talairach_coordinate = [-36, 20, -4]
-estimated_mni_coordinate = talairach_to_mni(talairach_coordinate, method="Lancaster")
+talairach_coordinate = [36, -20, -4]
+estimated_mni_coordinate = talairach_to_mni(
+    talairach_coordinate, method="Lancaster", input_orientation="LPS"
+)
 ```
 
 ### Surface Movies
